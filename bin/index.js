@@ -1,38 +1,20 @@
-import * as acorn from "acorn";
+#!/usr/bin/env node
+import { Command, InvalidArgumentError } from "commander";
+import { analyzeProject } from "../lib/analyzer.js";
 
-export function analyzeAST(code) {
-  const ast = acorn.parse(code, { ecmaVersion: "latest" });
-
-  let functionCount = 0;
-  let loopCount = 0;
-
-  walk(ast);
-
-  function walk(node) {
-    if (!node) return;
-
-    switch (node.type) {
-      case "FunctionDeclaration":
-      case "ArrowFunctionExpression":
-        functionCount++;
-        break;
-
-      case "ForStatement":
-      case "WhileStatement":
-        loopCount++;
-        break;
-    }
-
-    for (let key in node) {
-      if (typeof node[key] === "object") {
-        if (Array.isArray(node[key])) {
-          node[key].forEach(walk);
-        } else {
-          walk(node[key]);
-        }
-      }
-    }
+function positiveInteger(value) {
+  const count = Number(value);
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(count) || count < 1) {
+    throw new InvalidArgumentError("expected a positive integer");
   }
-
-  return { functionCount, loopCount };
+  return count;
 }
+
+const cli = new Command();
+cli
+  .name("cla")
+  .description("Analyze JavaScript code complexity in the current directory")
+  .option("--verbose", "show improvement suggestions")
+  .option("--max-lines <count>", "skip files above this line count", positiveInteger)
+  .action(options => analyzeProject(options))
+  .parse(process.argv);
